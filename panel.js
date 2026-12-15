@@ -231,7 +231,10 @@ function render(accounts) {
     const nickMeta = acc.remark && info.userName && info.userName !== acc.remark ? info.userName : "";
     const showUidMeta = hasName && !!acc.uid;
     const vipLabel = info.vipText || "VIP";
-    const vipBadge = info.vip ? `<span class="vip-badge" title="VIP 等级">${esc(vipLabel)}</span>` : "";
+    const vipTip = info.vipRaw && Object.keys(info.vipRaw).length
+      ? "原始字段：" + Object.entries(info.vipRaw).map(([k, v]) => `${k}=${v}`).join("，")
+      : "VIP 等级";
+    const vipBadge = info.vip ? `<span class="vip-badge" title="${esc(vipTip)}">${esc(vipLabel)}</span>` : "";
     const loginBadge = login === "ok"
       ? '<span class="login-badge ok">已登录</span>'
       : login === "dead"

@@ -5,7 +5,7 @@
 ## 功能
 
 - **独立管理面板**：点工具栏图标打开全屏面板（`panel.html`），不是小弹窗。
-- **多账号本地保存**：粘贴整段 Cookie（`UID / CID / SEID / KID`）保存；支持**多行批量导入**（每行一段），按 UID 自动去重，重复导入同一号不会产生重复卡片。账号卡片头部显示**头像、昵称、VIP 等级徽章与 UID**（无昵称时回退 UID）；VIP 徽章优先展示接口返回的等级名称，取不到时按会员标记与到期时间派生为长期 VIP / 年费 VIP / 月费 VIP。可两步确认删除。面板采用紧凑密度，账号多时一屏可容纳多个。
+- **多账号本地保存**：粘贴整段 Cookie（`UID / CID / SEID / KID`）保存；支持**多行批量导入**（每行一段），按 UID 自动去重，重复导入同一号不会产生重复卡片。账号卡片头部显示**头像、昵称、VIP 等级徽章与 UID**（无昵称时回退 UID）；VIP 徽章优先展示接口返回的等级名称（长期 VIP / 超级 VIP / 年费 VIP 等），取不到时按会员标记、类型字段与到期时间派生为长期 VIP / 年费 VIP / 月费 VIP；鼠标悬浮徽章可查看原始会员字段，便于核对判定来源。可两步确认删除。面板采用紧凑密度，账号多时一屏可容纳多个。
 - **扫码登录**：点【扫码登录】弹出二维码，可选登录设备端（默认网页端）；用 115 App 扫码确认后自动换取凭证并按 UID 去重存入本地。**扫码结果只存扩展本地，不写入浏览器当前在线态**，不会顶掉正在使用的账号；需要打开活动页时才临时载入。
 - **双场状态卡片**：每个账号下分别展示「天天见」「星期五」状态徽章与说明。
   - 状态：已报名 / 可报名 / 需滑块 / 资格不足 / 未开放 / 已结束 / 未登录 / 未查询。
@@ -87,7 +87,7 @@ README.md
 
 - `act_id=1` 天天见，`act_id=2` 星期五；POST 表单 `period_id / verify / captcha_channel=acc1`，请求头 `act_id`。
 - 请求均带 `credentials: include`；切换账号通过 `chrome.cookies` 写入 `.115.com` 域，而非手动设置 `Cookie` 请求头（该头被浏览器禁止）。
-- 账号资料：`GET https://my.115.com/?ct=ajax&ac=nav`，取 `data.user_name`（昵称）、`data.face`（头像）、`data.vip`（是否 VIP）、`data.expire / forever / global`（到期时间与长期会员标记），用于卡片头部展示与 VIP 等级派生。
+- 账号资料：`GET https://my.115.com/?ct=ajax&ac=nav`，取 `data.user_name`（昵称）、`data.face`（头像）、`data.vip`（是否 VIP）、`data.expire / forever / global`（到期时间与长期会员标记）及 `vip_type / level / mark / rank` 等类型字段，用于卡片头部展示与 VIP 等级派生；未识别的会员字段会保留在徽章悬浮提示中供核对。
 
 ### 扫码登录（域名 `qrcodeapi.115.com` / `passportapi.115.com`）
 
