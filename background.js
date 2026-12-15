@@ -331,9 +331,13 @@ async function fetchUserInfo() {
   const vip = Number(pick("vip", "is_vip", "vip_status") ?? 0) || 0;
   const expire = num("expire", "vip_expire", "vip_expire_time", "expire_time");
   const forever = Number(pick("forever", "is_forever", "vip_forever") ?? 0) || 0;
+  // 档位编码：rank 为等级码，mark1/mark3 为权限位掩码，mark1 全量位（长期号）与年费号不同
+  const rank = num("rank", "vip_rank");
+  const mark1 = num("mark1", "mark");
   // 其他可能承载会员类型 / 等级的字段，一并取回用于诊断与兜底
   const typeRaw = pick("vip_type", "type", "level", "vip_level", "mark", "mark1", "rank", "vip_icon", "icon");
-  const rawName = pick("vip_name", "level_name", "vip_label", "level_text", "vip_type_text", "name", "forever_name");
+  // 注意：forever_name 是长期会员的实名/昵称，不是 VIP 名称文案，不能放进 VIP 文案来源
+  const rawName = pick("vip_name", "level_name", "vip_label", "level_text", "vip_type_text");
   // 原始会员字段快照（仅本地展示，便于核对等级判定来源）；data 顶层与 data.user 两层都扫
   const vipRaw = {};
   for (const src of [d, u]) {
@@ -343,30 +347,35 @@ async function fetchUserInfo() {
   }
 
   return {
-    userName: pick("user_name", "nickname", "name", "user_nickname") || "",
+    // 昵称：user_name 为备注/昵称，forever_name 为长期会员实名，二者都作为昵称展示
+    userName: pick("user_name", "nickname", "name", "user_nickname", "forever_name") || "",
     face: pick("face", "avatar", "head_img", "icon", "face_url", "avatar_url", "pic") || "",
     vip,
     expire,
     forever,
+    rank,
+    mark1,
     vipType: typeRaw,
     vipRaw,
-    vipText: resolveVipText({ vip, expire, forever, typeRaw, raw: rawName })
+    vipText: resolveVipText({ vip, expire, forever, rank, mark1, typeRaw, raw: rawName })
   };
 }
 
 // 按结构化字段派生可读 VIP 等级；接口自带文案优先。
-// 注意：nav 接口不返回名称文案，档位由前端按 forever / expire 派生；
-// global（全站通用）不等于长期会员，年费号 global 也为 1，不能作为长期依据。
-function resolveVipText({ vip, expire, forever, typeRaw, raw }) {
-  if (raw && typeof raw === "string" && raw.trim()) return raw.trim();
+// 数据源仅 nav：长期会员的硬标记是 forever=1；rank 为等级编码（长期号 21，年费号 1），
+// 非长期会员按 expire 剩余时长区分年费 / 月费；global（全站通用）不等于长期，年费号也为 1。
+function resolveVipText({ vip, expire, forever, rank, mark1, typeRaw, raw }) {
   if (!vip) return "";
+  if (raw && typeof raw === "string" && raw.trim()) return raw.trim();
   const DAY = 24 * 3600;
   const now = Math.floor(Date.now() / 1000);
   const remain = expire > 0 ? Math.max(0, expire - now) : 0;
-  // 长期会员：仅认 forever 标记；类型字段命中永久/长期关键词作为辅助
+  // 长期会员：forever=1 为硬标记；rank>=20 或 mark1 全量位（2^20-1）作为长期兜底
   const typeStr = String(typeRaw ?? "");
-  const foreverLike = /(forever|permanent|long|永久|长期)/i.test(typeStr);
-  if (forever || foreverLike) return "长期VIP";
+  const foreverLike = /(forever|permanent|永久|长期)/i.test(typeStr);
+  const longByRank = Number(rank) >= 20;
+  const longByMask = Number(mark1) >= 1048575;
+  if (forever || foreverLike || longByRank || longByMask) return "长期VIP";
   if (expire > 0 && remain >= 365 * DAY) return "年费VIP";
   if (expire > 0 && remain > 0) return "月费VIP";
   return "VIP";
