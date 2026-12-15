@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>115 周年庆报名管理面板</title>
+  <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <h1>115 周年庆报名管理面板</h1>
+      <button id="refresh-all" class="ghost">刷新全部</button>
+    </header>
+
+    <div class="tips">
+      · 账号 Cookie 仅保存在本扩展的本地存储，删除账号即一并清除。<br/>
+      · 点【打开活动页】会把该账号登录态写入浏览器并跳转；一次只有一个号在线，切号会覆盖当前登录。<br/>
+      · 报名强制滑块，需本人在官网完成；代提交需回填过滑块后的 verify 参数。
+    </div>
+
+    <div class="card">
+      <div class="add-row">
+        <input id="acc-remark" type="text" placeholder="账号备注名（可选）" />
+        <textarea id="acc-cookie" placeholder="每行一段 Cookie（UID=...; CID=...; SEID=...; KID=...），可多行批量导入"></textarea>
+        <button id="add-btn">保存账号</button>
+        <button id="qr-btn" class="ghost">扫码登录</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input id="search-input" type="text" placeholder="搜索备注 / 昵称 / UID" />
+      <select id="filter-select">
+        <option value="all">全部账号</option>
+        <option value="vip">仅 VIP</option>
+        <option value="win">有中奖</option>
+        <option value="dead">登录失效</option>
+        <option value="nonvip">非 VIP</option>
+      </select>
+      <select id="sort-select">
+        <option value="manual">自定义顺序</option>
+        <option value="name">按名称</option>
+        <option value="uid">按 UID</option>
+        <option value="wins">按中奖次数</option>
+        <option value="login">登录状态（失效优先）</option>
+      </select>
+      <button id="order-reset" class="ghost" title="清空手动排序，恢复默认顺序">重置顺序</button>
+    </div>
+
+    <div id="list"></div>
+  </div>
+
+  <div id="modal-scrim" class="modal-scrim hidden">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <span id="modal-title" class="modal-title"></span>
+        <button id="modal-close" class="danger" title="关闭">×</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="qr-scrim" class="modal-scrim hidden">
+    <div class="modal modal-qr" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <span class="modal-title">扫码登录 115</span>
+        <button id="qr-close" class="danger" title="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="qr-wrap">
+          <div class="qr-field">
+            <label for="qr-app">登录设备端</label>
+            <select id="qr-app"></select>
+          </div>
+          <div class="qr-field">
+            <label for="qr-remark">备注名（可选）</label>
+            <input id="qr-remark" type="text" placeholder="留空则用昵称 / UID 命名" />
+          </div>
+          <div class="qr-img-wrap">
+            <img id="qr-img" alt="登录二维码" class="hidden" />
+            <div id="qr-placeholder" class="qr-placeholder">正在生成二维码…</div>
+          </div>
+          <div id="qr-status" class="qr-status wait">等待打开弹窗生成二维码</div>
+          <button id="qr-refresh" class="ghost hidden">刷新二维码</button>
+          <div class="qr-tip">
+            · 凭证只保存在本扩展本地，不会写入或顶替浏览器当前在线的账号；打开活动页时才临时载入。<br/>
+            · 报名与网页查询请选「网页端」；其他端为登录到对应设备，其凭证可能无法用于网页活动接口。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="panel.js"></script>
+</body>
+</html>

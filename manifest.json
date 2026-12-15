@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "115 周年庆报名助手",
+  "version": "1.1.0",
+  "description": "独立管理面板保存多个账号 Cookie，查看天天见 / 星期五两场状态，载入账号后跳转活动页；滑块与报名在官网人工完成。",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "115 周年庆报名助手",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://115.com/storage/endorse/anniversary*",
+        "https://*.115.com/storage/endorse/anniversary*"
+      ],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": ["tabs", "storage", "cookies"],
+  "host_permissions": [
+    "https://act.115.com/*",
+    "https://*.115.com/*"
+  ]
+}
