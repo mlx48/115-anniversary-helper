@@ -102,13 +102,19 @@ function visibleAccounts() {
   }
   if (filterKey === "vip") list = list.filter((a) => (infoMap[a.id] || {}).vip);
   else if (filterKey === "nonvip") list = list.filter((a) => !(infoMap[a.id] || {}).vip);
-  else if (filterKey === "win") list = list.filter((a) => winCountOf(a.id) > 0);
+  else if (filterKey === "won") list = list.filter((a) => accountRecordStatus(a.id) === "won");
+  else if (filterKey === "lost") list = list.filter((a) => accountRecordStatus(a.id) === "lost");
+  else if (filterKey === "nojoin") list = list.filter((a) => accountRecordStatus(a.id) === "none");
   else if (filterKey === "dead") list = list.filter((a) => loginState(a.id) === "dead");
 
   const byName = (x, y) => displayNameOf(x).localeCompare(displayNameOf(y), "zh");
   if (sortKey === "name") list.sort(byName);
   else if (sortKey === "uid") list.sort((x, y) => String(x.uid).localeCompare(String(y.uid), undefined, { numeric: true }));
   else if (sortKey === "wins") list.sort((x, y) => winCountOf(y.id) - winCountOf(x.id));
+  else if (sortKey === "record") {
+    const rank = (s) => (s === "won" ? 0 : s === "lost" ? 1 : s === "none" ? 2 : 3);
+    list.sort((x, y) => rank(accountRecordStatus(x.id)) - rank(accountRecordStatus(y.id)) || byName(x, y));
+  }
   else if (sortKey === "login") {
     const rank = (s) => (s === "dead" ? 0 : s === "unknown" ? 1 : 2);
     list.sort((x, y) => rank(loginState(x.id)) - rank(loginState(y.id)) || byName(x, y));
@@ -154,6 +160,22 @@ function winCountOf(accId) {
   const rec = recordMap[accId];
   if (!rec) return 0;
   return rec.reduce((n, a) => n + ((a.rewards || []).length), 0);
+}
+
+// 账号层面的中奖 / 报名状态：
+//  won   已中奖：任意一场存在中奖记录（rewards 非空，或报名记录 won=true）
+//  lost  未中奖：有报名记录，但没有任何一条中奖（待开奖 / 未中奖 / 已失效均视为未中）
+//  none  未报名：两场都没有任何报名记录
+//  unknown 未查询：尚未拉取记录（避免把还没刷新的号误判为未报名）
+function accountRecordStatus(accId) {
+  const rec = recordMap[accId];
+  if (!rec || !Array.isArray(rec)) return "unknown";
+  const regs = rec.flatMap((a) => a.registrations || []);
+  const wins = rec.reduce((n, a) => n + ((a.rewards || []).length), 0);
+  const wonReg = regs.some((r) => r.won);
+  if (wins > 0 || wonReg) return "won";
+  if (regs.length === 0) return "none";
+  return "lost";
 }
 
 // 取一场最近一条报名记录
@@ -208,13 +230,22 @@ function render(accounts) {
     const displayName = hasName ? (acc.remark || info.userName) : (acc.uid ? `UID ${acc.uid}` : "未命名");
     const nickMeta = acc.remark && info.userName && info.userName !== acc.remark ? info.userName : "";
     const showUidMeta = hasName && !!acc.uid;
-    const vipBadge = info.vip ? `<span class="vip-badge">${esc(info.vipText || "VIP")}</span>` : "";
+    const vipLabel = info.vipText || "VIP";
+    const vipBadge = info.vip ? `<span class="vip-badge" title="VIP 等级">${esc(vipLabel)}</span>` : "";
     const loginBadge = login === "ok"
       ? '<span class="login-badge ok">已登录</span>'
       : login === "dead"
         ? '<span class="login-badge dead">登录失效</span>'
         : '<span class="login-badge unknown">未检测</span>';
     const deadTip = login === "dead" ? '<span class="dead-tip">Cookie 已失效，请重新扫码或粘贴</span>' : "";
+    const recStatus = accountRecordStatus(acc.id);
+    const recBadge = recStatus === "won"
+      ? '<span class="rec-badge won">已中奖</span>'
+      : recStatus === "lost"
+        ? '<span class="rec-badge lost">未中奖</span>'
+        : recStatus === "none"
+          ? '<span class="rec-badge none">未报名</span>'
+          : "";
     const avatarSrc = avatarUrl(info.face);
     const avatar = avatarSrc
       ? `<img class="account-avatar" src="${esc(avatarSrc)}" alt="" />`
@@ -228,6 +259,7 @@ function render(accounts) {
           <span class="account-name">${esc(displayName)}</span>
           ${vipBadge}
           ${loginBadge}
+          ${recBadge}
           ${showUidMeta ? `<span class="account-meta">UID ${esc(acc.uid)}</span>` : ""}
           ${nickMeta ? `<span class="account-meta">${esc(nickMeta)}</span>` : ""}
           ${win ? `<span class="win-badge">中奖 ${win} 项</span>` : ""}

@@ -323,13 +323,39 @@ async function fetchUserInfo() {
   const d = payload.data && typeof payload.data === "object" && !Array.isArray(payload.data) ? payload.data : {};
   const u = d.user && typeof d.user === "object" && !Array.isArray(d.user) ? d.user : {};
   const pick = (...keys) => keys.map((k) => d[k] ?? u[k]).find((v) => v !== undefined && v !== null && v !== "");
+  const num = (...keys) => {
+    const v = pick(...keys);
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  };
   const vip = Number(pick("vip", "is_vip", "vip_status") ?? 0) || 0;
+  const expire = num("expire", "vip_expire", "vip_expire_time", "expire_time");
+  const forever = Number(pick("forever", "is_forever", "vip_forever") ?? 0) || 0;
+  const global = Number(pick("global", "is_global", "vip_global") ?? 0) || 0;
+
   return {
     userName: pick("user_name", "nickname", "name", "user_nickname") || "",
     face: pick("face", "avatar", "head_img", "icon", "face_url", "avatar_url", "pic") || "",
     vip,
-    vipText: pick("vip_name", "level_name", "vip_label") || (vip ? "VIP" : "")
+    expire,
+    forever,
+    global,
+    vipText: resolveVipText({ vip, expire, forever, global, raw: pick("vip_name", "level_name", "vip_label", "level_text", "vip_type") })
   };
+}
+
+// 按结构化字段派生可读 VIP 等级；接口自带文案优先
+function resolveVipText({ vip, expire, forever, global, raw }) {
+  if (raw && typeof raw === "string" && raw.trim()) return raw.trim();
+  if (!vip) return "";
+  const DAY = 24 * 3600;
+  const now = Math.floor(Date.now() / 1000);
+  const remain = expire > 0 ? Math.max(0, expire - now) : 0;
+  if (forever || global) return "长期VIP";          // 长期 / 全局会员标记
+  if (expire === 0) return "长期VIP";              // 无到期时间戳，按长期处理
+  if (remain >= 365 * DAY) return "年费VIP";
+  if (remain > 0) return "月费VIP";
+  return "VIP";
 }
 
 // 按账号写入登录态后取资料

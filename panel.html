@@ -30,17 +30,26 @@
     <div class="toolbar">
       <input id="search-input" type="text" placeholder="搜索备注 / 昵称 / UID" />
       <select id="filter-select">
-        <option value="all">全部账号</option>
-        <option value="vip">仅 VIP</option>
-        <option value="win">有中奖</option>
-        <option value="dead">登录失效</option>
-        <option value="nonvip">非 VIP</option>
+        <optgroup label="全部">
+          <option value="all">全部账号</option>
+        </optgroup>
+        <optgroup label="中奖 / 报名情况">
+          <option value="won">已中奖</option>
+          <option value="lost">未中奖</option>
+          <option value="nojoin">未报名</option>
+        </optgroup>
+        <optgroup label="其他">
+          <option value="vip">仅 VIP</option>
+          <option value="nonvip">非 VIP</option>
+          <option value="dead">登录失效</option>
+        </optgroup>
       </select>
       <select id="sort-select">
         <option value="manual">自定义顺序</option>
         <option value="name">按名称</option>
         <option value="uid">按 UID</option>
         <option value="wins">按中奖次数</option>
+        <option value="record">按中奖 / 报名情况</option>
         <option value="login">登录状态（失效优先）</option>
       </select>
       <button id="order-reset" class="ghost" title="清空手动排序，恢复默认顺序">重置顺序</button>
