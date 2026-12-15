@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "115 周年庆报名助手",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "独立管理面板保存多个账号 Cookie，查看天天见 / 星期五两场状态，载入账号后跳转活动页；滑块与报名在官网人工完成。",
   "icons": {
     "16": "icons/icon-16.png",

@@ -331,10 +331,9 @@ async function fetchUserInfo() {
   const vip = Number(pick("vip", "is_vip", "vip_status") ?? 0) || 0;
   const expire = num("expire", "vip_expire", "vip_expire_time", "expire_time");
   const forever = Number(pick("forever", "is_forever", "vip_forever") ?? 0) || 0;
-  const global = Number(pick("global", "is_global", "vip_global") ?? 0) || 0;
   // 其他可能承载会员类型 / 等级的字段，一并取回用于诊断与兜底
   const typeRaw = pick("vip_type", "type", "level", "vip_level", "mark", "mark1", "rank", "vip_icon", "icon");
-  const rawName = pick("vip_name", "level_name", "vip_label", "level_text", "vip_type_text", "name");
+  const rawName = pick("vip_name", "level_name", "vip_label", "level_text", "vip_type_text", "name", "forever_name");
   // 原始会员字段快照（仅本地展示，便于核对等级判定来源）；data 顶层与 data.user 两层都扫
   const vipRaw = {};
   for (const src of [d, u]) {
@@ -349,28 +348,27 @@ async function fetchUserInfo() {
     vip,
     expire,
     forever,
-    global,
     vipType: typeRaw,
     vipRaw,
-    vipText: resolveVipText({ vip, expire, forever, global, typeRaw, raw: rawName })
+    vipText: resolveVipText({ vip, expire, forever, typeRaw, raw: rawName })
   };
 }
 
-// 按结构化字段派生可读 VIP 等级；接口自带文案优先
-function resolveVipText({ vip, expire, forever, global, typeRaw, raw }) {
+// 按结构化字段派生可读 VIP 等级；接口自带文案优先。
+// 注意：nav 接口不返回名称文案，档位由前端按 forever / expire 派生；
+// global（全站通用）不等于长期会员，年费号 global 也为 1，不能作为长期依据。
+function resolveVipText({ vip, expire, forever, typeRaw, raw }) {
   if (raw && typeof raw === "string" && raw.trim()) return raw.trim();
   if (!vip) return "";
   const DAY = 24 * 3600;
   const now = Math.floor(Date.now() / 1000);
   const remain = expire > 0 ? Math.max(0, expire - now) : 0;
-  // 长期 / 永久会员：标记位、无到期时间，或类型字段命中永久关键词
+  // 长期会员：仅认 forever 标记；类型字段命中永久/长期关键词作为辅助
   const typeStr = String(typeRaw ?? "");
-  const foreverLike = /(forever|permanent|long|永久|长期|永V|钻石|超级|至尊)/i.test(typeStr);
-  if (forever || global) return "长期VIP";
-  if (expire === 0) return "长期VIP";
-  if (foreverLike) return "长期VIP";
-  if (remain >= 365 * DAY) return "年费VIP";
-  if (remain > 0) return "月费VIP";
+  const foreverLike = /(forever|permanent|long|永久|长期)/i.test(typeStr);
+  if (forever || foreverLike) return "长期VIP";
+  if (expire > 0 && remain >= 365 * DAY) return "年费VIP";
+  if (expire > 0 && remain > 0) return "月费VIP";
   return "VIP";
 }
 
